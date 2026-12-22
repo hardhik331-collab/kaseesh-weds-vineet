@@ -139,6 +139,8 @@ const TEND=[4.4,2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8];
 /* ---------- the painter: one WebGL surface, copied to each card's canvas ---------- */
 const gc=document.createElement('canvas'), gl=gc.getContext('webgl',{premultipliedAlpha:true,alpha:false,antialias:false,preserveDrawingBuffer:true});
 const cards=[...document.querySelectorAll('.card')].map((el,i)=>({el,i,p:0,on:i===0,stage:el.querySelector('.stage'),cv:el.querySelector('canvas'),base:el.querySelector('.base'),sheet:el.querySelector('.sheet'),lines:[...el.querySelectorAll('.ln')]}));
+// no graphics support on this phone: show the finished painting of each card instead
+const plain=()=>{draw=()=>{};cards.forEach(c=>{c.cv.style.display='none';const im=new Image();im.onload=()=>c.base.src=im.src;im.src='still/'+c.i+'.webp'})};
 let draw=()=>{},free=()=>{},prepare=()=>{};
 // only the card on screen and its neighbours stay in memory
 const tidy=()=>{const a=cards.filter(c=>c.on).map(c=>c.i);if(a.length)cards.forEach(c=>{const d=min(...a.map(i=>abs(i-c.i)));if(d>1)free(c);else if(d===1)setTimeout(()=>prepare(c),250)})};
@@ -180,7 +182,7 @@ if(gl){
  const part=(c,n,M,al=1)=>{const[X,Y,w,h,,,cw,ch]=c.part[n],s=SHEETS[c.i];paint(new Float32Array([0,0,cw,0,0,ch,cw,ch]),new Float32Array([X,Y,X+w,Y,X,Y+h,X+w,Y+h]),Q,M,0,[1,1,1,al],1/s.w,1/s.h,c.S)};
  free=c=>{if(!c.ready)return;gl.deleteTexture(c.T);gl.deleteTexture(c.S);c.patch=c.order=c.part=null;c.cv.width=c.cv.height=1;c.ready=0};
  prepare=c=>{if(!c.ready&&c.base.complete&&c.sheet.complete&&c.sheet.naturalWidth)build(c)};
- gc.addEventListener('webglcontextlost',()=>{draw=()=>{};cards.forEach(c=>c.cv.style.display='none')});
+ gc.addEventListener('webglcontextlost',plain);
  draw=(c,t)=>{
   if(!c.base.complete||!c.sheet.complete||!c.base.naturalWidth||!c.sheet.naturalWidth)return;if(!c.ready)build(c);
   const i=c.i,T=c.p*TEND[i];if(gc.width!==c.cv.width){gc.width=c.cv.width;gc.height=c.cv.height}gl.viewport(0,0,gc.width,gc.height);gl.disable(gl.SCISSOR_TEST);
@@ -212,6 +214,7 @@ if(gl){
   if(notes&&T>1.6){win(68,68,1012,862);notes.forEach(([x,y,d],b)=>{for(let j=0;j<3;j++){const v=(t*.36+j/3+b*.17)%1,s=(i===4?1.25:1.15)*(.45+.55*smooth(v*3));part(c,'note'+(j+b)%2,mul(mat(0,0,x+d*(22+(i===6?70:46)*v)+13*sin(4*t+j*2),y-(i===4?230:150)*v,12*sin(3*t+j),s),mat(0,0,-18,-20,0,1)),clamp((T-1.6)*3)*clamp(v*7)*clamp((1-v)*3.5))}})}
   c.ctx.drawImage(gc,0,0,c.cv.width,c.cv.height)};
 }
+if(!gl)plain();
 /* ---------- text lines and scroll ---------- */
 const text=c=>c.lines.forEach((n,j)=>{const a=.2+j*min(.1,.5/c.lines.length),q=c.i?1-out3((c.p-a)/.28):0;n.style.opacity=1-q;n.style.transform=q?`translateY(${46*q*c.stage.clientWidth/1080}px)`:'none'});
 // the little dress cloths swing on their string
